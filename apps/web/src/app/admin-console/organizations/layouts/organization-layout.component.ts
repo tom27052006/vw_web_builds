@@ -35,6 +35,7 @@ import { TaxIdWarningType } from "@bitwarden/web-vault/app/billing/warnings/type
 import { FreeFamiliesPolicyService } from "../../../billing/services/free-families-policy.service";
 import { OrgSwitcherComponent } from "../../../layouts/org-switcher/org-switcher.component";
 import { WebLayoutModule } from "../../../layouts/web-layout.module";
+import { deviceApprovalsAvailable$ } from "../settings/device-approvals/device-approvals-available";
 
 // FIXME(https://bitwarden.atlassian.net/browse/CL-764): Migrate to OnPush
 // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection
@@ -79,6 +80,15 @@ export class OrganizationLayoutComponent {
 
   readonly canAccessExport$: Observable<boolean> = this.organization$.pipe(
     map((org) => org.canAccessExport),
+  );
+
+  readonly showDeviceApprovals$: Observable<boolean> = combineLatest([
+    this.organization$,
+    this.userId$,
+  ]).pipe(
+    switchMap(([organization, userId]) =>
+      deviceApprovalsAvailable$(organization, userId, this.policyService),
+    ),
   );
 
   readonly showPaymentAndHistory$: Observable<boolean> = this.organization$.pipe(

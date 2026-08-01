@@ -20,7 +20,7 @@
         <th bitCell>{{ "device" | i18n }}</th>
         <th bitCell>{{ "ipAddress" | i18n }}</th>
         <th bitCell bitSortable="creationDate">{{ "dateCreated" | i18n }}</th>
-        <th bitCell class="tw-w-40">{{ "options" | i18n }}</th>
+        <th bitCell>{{ "options" | i18n }}</th>
       </tr>
     </ng-container>
     <ng-template body let-rows$>
@@ -32,28 +32,29 @@
         <td bitCell>{{ r.requestDeviceType }}</td>
         <td bitCell>{{ r.requestIpAddress }}</td>
         <td bitCell>{{ r.creationDate | date: "medium" }}</td>
-        <td bitCell>
-          <button
-            bitButton
-            type="button"
-            buttonType="primary"
-            size="small"
-            [disabled]="busy"
-            (click)="approve(r)"
-          >
-            {{ "approve" | i18n }}
-          </button>
-          <button
-            bitButton
-            type="button"
-            buttonType="secondary"
-            size="small"
-            class="tw-ml-2"
-            [disabled]="busy"
-            (click)="deny(r)"
-          >
-            {{ "denyAccess" | i18n }}
-          </button>
+        <td bitCell class="tw-whitespace-nowrap">
+          <div class="tw-flex tw-gap-2">
+            <button
+              bitButton
+              type="button"
+              buttonType="primary"
+              size="small"
+              [disabled]="busy"
+              (click)="approve(r)"
+            >
+              {{ "approve" | i18n }}
+            </button>
+            <button
+              bitButton
+              type="button"
+              buttonType="secondary"
+              size="small"
+              [disabled]="busy"
+              (click)="deny(r)"
+            >
+              {{ "denyAccess" | i18n }}
+            </button>
+          </div>
         </td>
       </tr>
     </ng-template>

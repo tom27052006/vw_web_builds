@@ -1,14 +1,19 @@
-import { NgModule } from "@angular/core";
+import { inject, NgModule } from "@angular/core";
 import { RouterModule, Routes } from "@angular/router";
+import { switchMap } from "rxjs";
 
 import { canAccessSettingsTab } from "@bitwarden/common/admin-console/abstractions/organization/organization.service.abstraction";
+import { PolicyService } from "@bitwarden/common/admin-console/abstractions/policy/policy.service.abstraction";
 import { Organization } from "@bitwarden/common/admin-console/models/domain/organization";
+import { AccountService } from "@bitwarden/common/auth/abstractions/account.service";
+import { getUserId } from "@bitwarden/common/auth/services/account.service";
 
 import { organizationPermissionsGuard } from "../../organizations/guards/org-permissions.guard";
 import { organizationRedirectGuard } from "../../organizations/guards/org-redirect.guard";
 import { PoliciesComponent, PoliciesDeactivateGuard } from "../../organizations/policies";
 
 import { AccountComponent } from "./account.component";
+import { deviceApprovalsAvailable$ } from "./device-approvals/device-approvals-available";
 import { TwoFactorSetupComponent } from "./two-factor-setup.component";
 
 const routes: Routes = [
@@ -53,12 +58,13 @@ const routes: Routes = [
           import("./device-approvals/device-approvals.component").then(
             (mod) => mod.DeviceApprovalsComponent,
           ),
-        // Upstream gates this on the trusted device setting of the organization's own SSO
-        // configuration. Vaultwarden configures SSO for the whole server and reports no such
-        // fields, so what is left is the permission that answering actually needs: the same one
-        // account recovery is behind, which is where the member's key comes from.
         canActivate: [
-          organizationPermissionsGuard((org) => org.canManageUsersPassword && org.useResetPassword),
+          organizationPermissionsGuard((org) =>
+            inject(AccountService).activeAccount$.pipe(
+              getUserId,
+              switchMap((userId) => deviceApprovalsAvailable$(org, userId, inject(PolicyService))),
+            ),
+          ),
         ],
         data: {
           titleId: "deviceApprovals",
@@ -110,9 +116,6 @@ function getSettingsRoute(organization: Organization) {
   }
   if (organization.canManageScim) {
     return "scim";
-  }
-  if (organization.canManageUsersPassword && organization.useResetPassword) {
-    return "device-approvals";
   }
 
   return "/";

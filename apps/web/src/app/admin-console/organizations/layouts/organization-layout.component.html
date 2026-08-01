@@ -126,7 +126,7 @@
       <bit-nav-item
         [text]="'deviceApprovals' | i18n"
         route="settings/device-approvals"
-        *ngIf="organization.canManageUsersPassword && organization.useResetPassword"
+        *ngIf="showDeviceApprovals$ | async"
       ></bit-nav-item>
       <bit-nav-item
         [text]="'scim' | i18n"
