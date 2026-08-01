@@ -48,6 +48,23 @@ const routes: Routes = [
         },
       },
       {
+        path: "device-approvals",
+        loadComponent: () =>
+          import("./device-approvals/device-approvals.component").then(
+            (mod) => mod.DeviceApprovalsComponent,
+          ),
+        // Upstream gates this on the trusted device setting of the organization's own SSO
+        // configuration. Vaultwarden configures SSO for the whole server and reports no such
+        // fields, so what is left is the permission that answering actually needs: the same one
+        // account recovery is behind, which is where the member's key comes from.
+        canActivate: [
+          organizationPermissionsGuard((org) => org.canManageUsersPassword && org.useResetPassword),
+        ],
+        data: {
+          titleId: "deviceApprovals",
+        },
+      },
+      {
         path: "tools",
         children: [
           {
@@ -94,7 +111,7 @@ function getSettingsRoute(organization: Organization) {
   if (organization.canManageScim) {
     return "scim";
   }
-  if (organization.canManageDeviceApprovals) {
+  if (organization.canManageUsersPassword && organization.useResetPassword) {
     return "device-approvals";
   }
 
