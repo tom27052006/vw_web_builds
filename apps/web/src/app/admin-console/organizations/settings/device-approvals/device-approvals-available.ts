@@ -1,9 +1,12 @@
-import { map, Observable, of } from "rxjs";
+import { inject } from "@angular/core";
+import { map, Observable, of, switchMap } from "rxjs";
 
 import { PolicyService } from "@bitwarden/common/admin-console/abstractions/policy/policy.service.abstraction";
 import { PolicyType } from "@bitwarden/common/admin-console/enums";
 import { Organization } from "@bitwarden/common/admin-console/models/domain/organization";
+import { AccountService } from "@bitwarden/common/auth/abstractions/account.service";
 import { MemberDecryptionType } from "@bitwarden/common/auth/enums/sso";
+import { getUserId } from "@bitwarden/common/auth/services/account.service";
 import { UserId } from "@bitwarden/common/types/guid";
 
 /**
@@ -52,5 +55,22 @@ export function deviceApprovalsAvailable$(
 
       return enabledFor(PolicyType.ResetPassword) && enabledFor(PolicyType.SingleOrg);
     }),
+  );
+}
+
+/**
+ * The same question, as the permissions callback of the route guard.
+ *
+ * Both dependencies are resolved right here on purpose: the guard runs this function inside an
+ * injection context, but only this function. Anything reached from the returned observable runs
+ * once that context is gone, and an `inject` there throws.
+ */
+export function deviceApprovalsPermissions(organization: Organization): Observable<boolean> {
+  const accountService = inject(AccountService);
+  const policyService = inject(PolicyService);
+
+  return accountService.activeAccount$.pipe(
+    getUserId,
+    switchMap((userId) => deviceApprovalsAvailable$(organization, userId, policyService)),
   );
 }
