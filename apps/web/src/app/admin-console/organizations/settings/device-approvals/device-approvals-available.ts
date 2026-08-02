@@ -1,4 +1,4 @@
-import { combineLatest, map, Observable, of } from "rxjs";
+import { map, Observable, of } from "rxjs";
 
 import { PolicyService } from "@bitwarden/common/admin-console/abstractions/policy/policy.service.abstraction";
 import { PolicyType } from "@bitwarden/common/admin-console/enums";
@@ -36,17 +36,21 @@ export function deviceApprovalsAvailable$(
     return of(false);
   }
 
-  const enabledFor = (policyType: PolicyType) =>
-    policyService
-      .policiesByType$(policyType, userId)
-      .pipe(
-        map((policies) =>
-          policies.some((policy) => policy.organizationId === organization.id && policy.enabled),
-        ),
-      );
+  // `policies$` and not `policiesByType$`: the latter answers whether a policy applies to the
+  // caller, and an administrator is exempt from every one of them, so it would come back empty for
+  // exactly the people this page is for. What matters here is whether the organization has the
+  // policy switched on at all.
+  return policyService.policies$(userId).pipe(
+    map((policies) => {
+      const enabledFor = (policyType: PolicyType) =>
+        policies.some(
+          (policy) =>
+            policy.organizationId === organization.id &&
+            policy.type === policyType &&
+            policy.enabled,
+        );
 
-  return combineLatest([
-    enabledFor(PolicyType.ResetPassword),
-    enabledFor(PolicyType.SingleOrg),
-  ]).pipe(map(([accountRecovery, singleOrganization]) => accountRecovery && singleOrganization));
+      return enabledFor(PolicyType.ResetPassword) && enabledFor(PolicyType.SingleOrg);
+    }),
+  );
 }
