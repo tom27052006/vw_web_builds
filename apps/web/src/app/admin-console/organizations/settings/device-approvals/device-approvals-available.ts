@@ -17,13 +17,17 @@ import { UserId } from "@bitwarden/common/types/guid";
  *
  *  - the member signs in with SSO and unlocks with a trusted device, which is what produces a
  *    request in the first place,
- *  - account recovery is on and the caller may use it, which is where the member's key comes from,
- *  - and the member belongs to this organization alone, so that key really is the one this
- *    organization holds.
+ *  - the caller may act on account recovery, which is the permission the endpoints are behind,
+ *  - and account recovery is switched on here, which is where the member's key comes from: without
+ *    the policy nobody can enrol, and without an enrolment there is nothing to approve with.
  *
- * The last two are the policies Bitwarden requires for trusted devices. Upstream reads the first
- * from the organization's own SSO configuration; Vaultwarden configures SSO for the whole server
- * and reports it per organization through `ssoEnabled` and `ssoMemberDecryptionType`.
+ * Upstream asks for the single organization policy on top, because selecting trusted devices in an
+ * organization's SSO configuration turns that policy on and then refuses to let it go. Vaultwarden
+ * configures SSO for the whole server, so there is no such moment and no such coupling: the key an
+ * approval hands out comes from the enrolment and not from that policy, the server asks for it
+ * nowhere along this path, and requiring it here would only hide the page while leaving the
+ * endpoints behind it open. The first item is read from `ssoEnabled` and `ssoMemberDecryptionType`,
+ * which report a property of the server rather than of the organization.
  */
 export function deviceApprovalsAvailable$(
   organization: Organization,
@@ -43,19 +47,18 @@ export function deviceApprovalsAvailable$(
   // caller, and an administrator is exempt from every one of them, so it would come back empty for
   // exactly the people this page is for. What matters here is whether the organization has the
   // policy switched on at all.
-  return policyService.policies$(userId).pipe(
-    map((policies) => {
-      const enabledFor = (policyType: PolicyType) =>
+  return policyService
+    .policies$(userId)
+    .pipe(
+      map((policies) =>
         policies.some(
           (policy) =>
             policy.organizationId === organization.id &&
-            policy.type === policyType &&
+            policy.type === PolicyType.ResetPassword &&
             policy.enabled,
-        );
-
-      return enabledFor(PolicyType.ResetPassword) && enabledFor(PolicyType.SingleOrg);
-    }),
-  );
+        ),
+      ),
+    );
 }
 
 /**

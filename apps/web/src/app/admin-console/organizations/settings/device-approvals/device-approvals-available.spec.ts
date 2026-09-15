@@ -34,7 +34,7 @@ function policy(type: PolicyType, enabled = true, organizationId = ORG_ID) {
   return { type, enabled, organizationId } as Policy;
 }
 
-const bothPolicies = [policy(PolicyType.ResetPassword), policy(PolicyType.SingleOrg)];
+const accountRecovery = [policy(PolicyType.ResetPassword)];
 
 function policyService(policies: Policy[]) {
   const service = mock<PolicyService>();
@@ -43,16 +43,31 @@ function policyService(policies: Policy[]) {
 }
 
 describe("deviceApprovalsAvailable$", () => {
-  it("is available with SSO, trusted devices and both policies", async () => {
+  it("is available with SSO, trusted devices and the account recovery policy", async () => {
     const available = await firstValueFrom(
-      deviceApprovalsAvailable$(organization(), USER_ID, policyService(bothPolicies)),
+      deviceApprovalsAvailable$(organization(), USER_ID, policyService(accountRecovery)),
+    );
+
+    expect(available).toBe(true);
+  });
+
+  // Upstream couples trusted devices to the single organization policy because turning the first on
+  // turns the second on. Nothing here does, and the server asks for it nowhere along this path, so
+  // requiring it would only hide a page whose endpoints keep working.
+  it("stays available while the single organization policy is switched off", async () => {
+    const available = await firstValueFrom(
+      deviceApprovalsAvailable$(
+        organization(),
+        USER_ID,
+        policyService([...accountRecovery, policy(PolicyType.SingleOrg, false)]),
+      ),
     );
 
     expect(available).toBe(true);
   });
 
   it("reads the policies of the organization rather than the ones applying to the caller", async () => {
-    const service = policyService(bothPolicies);
+    const service = policyService(accountRecovery);
 
     await firstValueFrom(deviceApprovalsAvailable$(organization(), USER_ID, service));
 
@@ -72,7 +87,7 @@ describe("deviceApprovalsAvailable$", () => {
     ],
   ])("is unavailable when %s", async (_name, overrides) => {
     const available = await firstValueFrom(
-      deviceApprovalsAvailable$(organization(overrides), USER_ID, policyService(bothPolicies)),
+      deviceApprovalsAvailable$(organization(overrides), USER_ID, policyService(accountRecovery)),
     );
 
     expect(available).toBe(false);
@@ -80,17 +95,10 @@ describe("deviceApprovalsAvailable$", () => {
 
   it.each([
     ["the account recovery policy is missing", [policy(PolicyType.SingleOrg)]],
-    ["the single organization policy is missing", [policy(PolicyType.ResetPassword)]],
+    ["it is switched off", [policy(PolicyType.ResetPassword, false)]],
     [
-      "a policy is switched off",
-      [policy(PolicyType.ResetPassword), policy(PolicyType.SingleOrg, false)],
-    ],
-    [
-      "the policies belong to another organization",
-      [
-        policy(PolicyType.ResetPassword, true, "other" as OrganizationId),
-        policy(PolicyType.SingleOrg, true, "other" as OrganizationId),
-      ],
+      "it belongs to another organization",
+      [policy(PolicyType.ResetPassword, true, "other" as OrganizationId)],
     ],
   ])("is unavailable when %s", async (_name, policies) => {
     const available = await firstValueFrom(
@@ -109,7 +117,7 @@ describe("deviceApprovalsPermissions", () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: AccountService, useValue: accountService },
-        { provide: PolicyService, useValue: policyService(bothPolicies) },
+        { provide: PolicyService, useValue: policyService(accountRecovery) },
       ],
     });
 
