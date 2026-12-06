@@ -38,3 +38,15 @@ describe("organizationSettingsRoutes import", () => {
     expect(destination.canActivate).toHaveLength(1);
   });
 });
+
+describe("organizationSettingsRoutes device approvals", () => {
+  const deviceApprovals = organizationSettingsRoutes[0].children?.find(
+    (route) => route.path === "device-approvals",
+  );
+
+  it("loads the page behind the permission to manage device approvals", () => {
+    expect(deviceApprovals?.loadComponent).toBeDefined();
+    expect(deviceApprovals?.canActivate).toHaveLength(1);
+    expect(deviceApprovals?.data?.titleId).toBe("deviceApprovals");
+  });
+});

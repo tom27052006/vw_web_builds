@@ -104,9 +104,20 @@ describe("Organization", () => {
       expect(organization.canManageDeviceApprovals).toBe(false);
     });
 
-    it("should return false when useSso is false", () => {
+    it("should return true when useSso is false, which Vaultwarden always reports", () => {
       data.type = OrganizationUserType.Admin;
       data.useSso = false;
+      data.ssoEnabled = true;
+      data.ssoMemberDecryptionType = MemberDecryptionType.TrustedDeviceEncryption;
+
+      const organization = new Organization(data);
+
+      expect(organization.canManageDeviceApprovals).toBe(true);
+    });
+
+    it("should return false when useResetPassword is false", () => {
+      data.type = OrganizationUserType.Admin;
+      data.useResetPassword = false;
       data.ssoEnabled = true;
       data.ssoMemberDecryptionType = MemberDecryptionType.TrustedDeviceEncryption;
 
