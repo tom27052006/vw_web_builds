@@ -1,0 +1,105 @@
+<app-header>
+  <ng-container slot="title-suffix">
+    @if (busy()) {
+      <bit-icon name="bwi-spinner" class="bwi-spin tw-text-muted" [ariaLabel]="'loading' | i18n" />
+    }
+  </ng-container>
+</app-header>
+
+<p bitTypography="body1">{{ "deviceApprovalsDesc" | i18n }}</p>
+
+<bit-table [dataSource]="dataSource">
+  <ng-container header>
+    <tr>
+      <th bitCell>{{ "member" | i18n }}</th>
+      <th bitCell>{{ "deviceInfo" | i18n }}</th>
+      <th bitCell>{{ "time" | i18n }}</th>
+      <th bitCell class="tw-w-10 tw-text-right">
+        <button
+          type="button"
+          bitIconButton="bwi-ellipsis-v"
+          size="small"
+          label="{{ 'options' | i18n }}"
+          [bitMenuTriggerFor]="allRequestsMenu"
+          [disabled]="!pendingCount()"
+        ></button>
+        <bit-menu #allRequestsMenu>
+          <button type="button" bitMenuItem [disabled]="answering()" (click)="approveAll()">
+            <bit-icon name="bwi-check" fixedWidth slot="start" />
+            {{ "approveAllRequests" | i18n }}
+          </button>
+          <button
+            type="button"
+            bitMenuItem
+            variant="danger"
+            [disabled]="answering()"
+            (click)="denyAll()"
+          >
+            <bit-icon name="bwi-close" fixedWidth slot="start" />
+            {{ "denyAllRequests" | i18n }}
+          </button>
+        </bit-menu>
+      </th>
+    </tr>
+  </ng-container>
+
+  <ng-template body let-rows$>
+    @for (r of $any(rows$ | async); track r.id) {
+      <tr bitRow alignContent="top">
+        <td bitCell>
+          <div class="tw-flex tw-flex-col">
+            <span>{{ r.email }}</span>
+            <code class="tw-text-sm" title="{{ 'fingerprintPhrase' | i18n }}">{{
+              r.fingerprintPhrase
+            }}</code>
+          </div>
+        </td>
+        <td bitCell>
+          <div class="tw-flex tw-flex-col">
+            <span>{{ r.requestDeviceType }}</span>
+            <span class="tw-text-sm">{{ r.requestIpAddress }}</span>
+          </div>
+        </td>
+        <td bitCell class="tw-text-muted">{{ r.creationDate | date: "medium" }}</td>
+        <td bitCell class="tw-text-right tw-align-middle">
+          <button
+            type="button"
+            bitIconButton="bwi-ellipsis-v"
+            size="small"
+            label="{{ 'options' | i18n }}"
+            [bitMenuTriggerFor]="requestMenu"
+          ></button>
+          <bit-menu #requestMenu>
+            <button
+              type="button"
+              bitMenuItem
+              [disabled]="answering() || !r.fingerprintPhrase"
+              (click)="approve(r)"
+            >
+              <bit-icon name="bwi-check" fixedWidth slot="start" />
+              {{ "approveRequest" | i18n }}
+            </button>
+            <button
+              type="button"
+              bitMenuItem
+              variant="danger"
+              [disabled]="answering()"
+              (click)="deny(r)"
+            >
+              <bit-icon name="bwi-close" fixedWidth slot="start" />
+              {{ "denyRequest" | i18n }}
+            </button>
+          </bit-menu>
+        </td>
+      </tr>
+    }
+  </ng-template>
+</bit-table>
+
+@if (!loading() && !pendingCount()) {
+  <bit-status-lockup>
+    <bit-svg slot="graphic" [content]="devicesIcon" />
+    <span slot="title">{{ "noDeviceRequests" | i18n }}</span>
+    <span slot="description">{{ "noDeviceRequestsDesc" | i18n }}</span>
+  </bit-status-lockup>
+}

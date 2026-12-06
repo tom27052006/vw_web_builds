@@ -104,9 +104,9 @@ describe("Organization", () => {
       expect(organization.canManageDeviceApprovals).toBe(false);
     });
 
-    it("should return false when useSso is false", () => {
+    it("should return false when useResetPassword is false", () => {
       data.type = OrganizationUserType.Admin;
-      data.useSso = false;
+      data.useResetPassword = false;
       data.ssoEnabled = true;
       data.ssoMemberDecryptionType = MemberDecryptionType.TrustedDeviceEncryption;
 

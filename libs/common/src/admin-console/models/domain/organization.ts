@@ -362,10 +362,16 @@ export class Organization {
     );
   }
 
+  /**
+   * Vaultwarden configures SSO for the whole server and leaves `useSso` off, which would offer the
+   * organization SSO settings it doesn't have. The server reports trusted devices per organization
+   * in `ssoMemberDecryptionType`, and an approval needs the member's account recovery key, which it
+   * only hands out with `useResetPassword`.
+   */
   get canManageDeviceApprovals() {
     return (
       (this.isAdmin || this.permissions.manageResetPassword) &&
-      this.useSso &&
+      this.useResetPassword &&
       this.ssoEnabled &&
       this.ssoMemberDecryptionType === MemberDecryptionType.TrustedDeviceEncryption
     );

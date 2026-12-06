@@ -65,6 +65,17 @@ export const organizationSettingsRoutes: Routes = [
         },
       },
       {
+        path: "device-approvals",
+        loadComponent: () =>
+          import("./device-approvals/device-approvals.component").then(
+            (mod) => mod.DeviceApprovalsComponent,
+          ),
+        canActivate: [organizationPermissionsGuard((org) => org.canManageDeviceApprovals)],
+        data: {
+          titleId: "deviceApprovals",
+        },
+      },
+      {
         path: "tools",
         children: [
           {
